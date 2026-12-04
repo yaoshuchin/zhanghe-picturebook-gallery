@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>漳和國小閱讀繪本創作展｜線上數位藝廊</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <!-- 內部資源門禁保護遮罩 -->
+  <div id="gateOverlay" class="gate-overlay" aria-modal="true" role="dialog">
+    <div class="gate-card">
+      <div class="gate-badge">🔒 內部資源門禁保護</div>
+      <h1 class="gate-title">漳和國小閱讀繪本創作展</h1>
+      <p class="gate-subtitle">本線上藝廊受存取保護，請完成通行驗證後瀏覽完整繪本作品與導讀說明。</p>
+      <form id="gateForm" class="gate-form" autocomplete="off">
+        <label for="passkeyInput" class="sr-only">通行金鑰</label>
+        <input
+          id="passkeyInput"
+          type="password"
+          inputmode="text"
+          placeholder="請輸入通行金鑰"
+          required
+          autofocus
+        />
+        <button type="submit" id="unlockBtn">驗證並進入藝廊</button>
+      </form>
+      <p id="gateError" class="gate-error" role="alert" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <!-- 主內容（驗證解鎖後渲染） -->
+  <div id="appShell" class="app-shell hidden">
+    <header class="hero">
+      <div class="hero-inner">
+        <div class="hero-tag">📚 閱讀深耕 × 創意繪圖成果</div>
+        <h1 class="hero-title">漳和國小閱讀繪本創作展</h1>
+        <p class="hero-desc">
+          精選 55 件 8K 手繪閱讀心得與故事創作，依作品內涵與教育主題分為六大展區，並附百字繪圖導讀說明。
+        </p>
+        <div class="hero-actions">
+          <button id="toggleChartBtn" class="btn-outline" type="button">📊 收合／展開主題統計圖表</button>
+          <button id="lockBtn" class="btn-ghost" type="button" title="鎖定畫面並清除本次通行狀態">🔒 鎖定藝廊</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- 視覺化統計儀表板 -->
+      <section id="statsPanel" class="stats-panel" aria-label="繪本主題分類統計視覺化">
+        <div class="stats-header">
+          <div>
+            <h2>🎨 主題分類視覺化統計</h2>
+            <p class="stats-sub">點擊任一主題長條即可快速切換至該展區分頁</p>
+          </div>
+          <div class="kpi-row">
+            <div class="kpi-box">
+              <span class="kpi-num" id="kpiTotal">55</span>
+              <span class="kpi-label">總作品數</span>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-num">6</span>
+              <span class="kpi-label">主題分類</span>
+            </div>
+          </div>
+        </div>
+        <div id="stackedBar" class="stacked-bar" aria-hidden="true"></div>
+        <div id="chartBars" class="chart-bars"></div>
+      </section>
+
+      <!-- 分頁標籤與搜尋列 -->
+      <section class="controls-bar" aria-label="分類分頁與搜尋">
+        <div id="tabList" class="tabs" role="tablist"></div>
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input id="searchInput" type="search" placeholder="搜尋書名、分類或導讀關鍵字..." aria-label="搜尋繪本作品" />
+        </div>
+      </section>
+
+      <!-- 作品展示網格 -->
+      <section class="gallery-section">
+        <div class="gallery-meta">
+          <span id="resultCount">顯示 55 件作品</span>
+        </div>
+        <div id="galleryGrid" class="gallery-grid"></div>
+        <div id="emptyState" class="empty-state hidden">
+          找不到符合條件的繪本作品，請嘗試更換搜尋關鍵字或切換分頁。
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>漳和國小閱讀繪本創作展｜數位化 8K 校正與視覺導覽藝廊</p>
+    </footer>
+  </div>
+
+  <!-- 燈箱檢視 -->
+  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="繪本作品放大檢視">
+    <button id="lbClose" class="lb-close" type="button" aria-label="關閉檢視">✕</button>
+    <button id="lbPrev" class="lb-nav lb-prev" type="button" aria-label="上一件作品">‹</button>
+    <div class="lb-content">
+      <div class="lb-image-wrap">
+        <img id="lbImg" src="" alt="" />
+      </div>
+      <div class="lb-info">
+        <div class="lb-badges">
+          <span id="lbCategory" class="cat-badge"></span>
+          <span id="lbIndex" class="index-badge"></span>
+        </div>
+        <h2 id="lbTitle" class="lb-title"></h2>
+        <p id="lbSummary" class="lb-summary"></p>
+      </div>
+    </div>
+    <button id="lbNext" class="lb-nav lb-next" type="button" aria-label="下一件作品">›</button>
+  </div>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

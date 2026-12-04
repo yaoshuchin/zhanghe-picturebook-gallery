@@ -38,6 +38,7 @@
   const lbIndex = document.getElementById("lbIndex");
   const lbTitle = document.getElementById("lbTitle");
   const lbSummary = document.getElementById("lbSummary");
+  const lbOcr = document.getElementById("lbOcr");
   const lbClose = document.getElementById("lbClose");
   const lbPrev = document.getElementById("lbPrev");
   const lbNext = document.getElementById("lbNext");
@@ -52,39 +53,60 @@
   }
 
   async function decryptVault(passkey) {
-    const res = await fetch("assets/vault.enc.json", { cache: "no-store" });
-    if (!res.ok) throw new Error("無法載入加密資料");
-    const vault = await res.json();
+    let vault = window.__VAULT__;
+    if (!vault) {
+      const res = await fetch("assets/vault.enc.json", { cache: "no-store" });
+      if (!res.ok) throw new Error("無法載入加密資料");
+      vault = await res.json();
+    }
 
-    const enc = new TextEncoder();
-    const keyMaterial = await window.crypto.subtle.importKey(
-      "raw",
-      enc.encode(passkey),
-      { name: "PBKDF2" },
-      false,
-      ["deriveKey"]
-    );
+    const saltBytes = b64ToBytes(vault.salt);
+    const ivBytes = b64ToBytes(vault.iv);
+    const dataBytes = b64ToBytes(vault.data);
 
-    const aesKey = await window.crypto.subtle.deriveKey(
-      {
-        name: "PBKDF2",
-        salt: b64ToBytes(vault.salt),
-        iterations: vault.iter,
-        hash: "SHA-256"
-      },
-      keyMaterial,
-      { name: "AES-GCM", length: 256 },
-      false,
-      ["decrypt"]
-    );
+    let decryptedBytes;
+    if (window.crypto && window.crypto.subtle) {
+      const enc = new TextEncoder();
+      const keyMaterial = await window.crypto.subtle.importKey(
+        "raw",
+        enc.encode(passkey),
+        { name: "PBKDF2" },
+        false,
+        ["deriveKey"]
+      );
 
-    const decryptedBuf = await window.crypto.subtle.decrypt(
-      { name: "AES-GCM", iv: b64ToBytes(vault.iv) },
-      aesKey,
-      b64ToBytes(vault.data)
-    );
+      const aesKey = await window.crypto.subtle.deriveKey(
+        {
+          name: "PBKDF2",
+          salt: saltBytes,
+          iterations: vault.iter,
+          hash: "SHA-256"
+        },
+        keyMaterial,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["decrypt"]
+      );
 
-    const jsonStr = new TextDecoder().decode(decryptedBuf);
+      const decryptedBuf = await window.crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: ivBytes },
+        aesKey,
+        dataBytes
+      );
+      decryptedBytes = new Uint8Array(decryptedBuf);
+    } else if (window.VaultCryptoFallback) {
+      decryptedBytes = window.VaultCryptoFallback.decrypt(
+        passkey,
+        saltBytes,
+        vault.iter,
+        ivBytes,
+        dataBytes
+      );
+    } else {
+      throw new Error("目前瀏覽器環境不支援加密驗證");
+    }
+
+    const jsonStr = new TextDecoder().decode(decryptedBytes);
     return JSON.parse(jsonStr);
   }
 
@@ -210,7 +232,8 @@
         !searchQuery ||
         b.title.toLowerCase().includes(searchQuery) ||
         b.category.toLowerCase().includes(searchQuery) ||
-        b.summary.toLowerCase().includes(searchQuery);
+        b.summary.toLowerCase().includes(searchQuery) ||
+        (b.ocr && b.ocr.toLowerCase().includes(searchQuery));
       return matchCat && matchSearch;
     });
     renderGallery();
@@ -240,7 +263,14 @@
             <span class="index-badge">#${String(b.id).padStart(2, "0")}</span>
           </div>
           <h3 class="card-title">${b.title}</h3>
-          <p class="card-summary">${b.summary}</p>
+          <div>
+            <div class="block-label">🎨 繪圖說明</div>
+            <p class="card-summary">${b.summary}</p>
+          </div>
+          <div class="card-ocr-box">
+            <div class="block-label">📝 原文（OCR）</div>
+            <p class="card-ocr">${b.ocr || ""}</p>
+          </div>
         </div>
       `;
       card.addEventListener("click", () => openLightbox(idx));
@@ -260,6 +290,7 @@
     lbIndex.textContent = `#${String(b.id).padStart(2, "0")}（${idx + 1} / ${filteredBooks.length}）`;
     lbTitle.textContent = b.title;
     lbSummary.textContent = b.summary;
+    lbOcr.textContent = b.ocr || "";
     lightbox.classList.remove("hidden");
   }
 

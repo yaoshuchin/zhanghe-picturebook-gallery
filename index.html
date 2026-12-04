@@ -111,12 +111,21 @@
           <span id="lbIndex" class="index-badge"></span>
         </div>
         <h2 id="lbTitle" class="lb-title"></h2>
-        <p id="lbSummary" class="lb-summary"></p>
+        <div class="lb-block">
+          <h3 class="block-label">🎨 繪圖說明</h3>
+          <p id="lbSummary" class="lb-summary"></p>
+        </div>
+        <div class="lb-block lb-ocr-block">
+          <h3 class="block-label">📝 原文（OCR 轉錄）</h3>
+          <p id="lbOcr" class="lb-ocr"></p>
+        </div>
       </div>
     </div>
     <button id="lbNext" class="lb-nav lb-next" type="button" aria-label="下一件作品">›</button>
   </div>
 
+  <script src="assets/vault.js"></script>
+  <script src="assets/crypto-fallback.js"></script>
   <script src="assets/app.js"></script>
 </body>
 </html>

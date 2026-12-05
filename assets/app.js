@@ -9,11 +9,24 @@
   };
 
   const SESSION_KEY = "zh_gallery_unlocked_data_v2";
+  const PREF_FONT_KEY = "zh_gallery_font";
+  const PREF_THEME_KEY = "zh_gallery_theme";
+
   let allBooks = [];
   let filteredBooks = [];
   let activeCategory = "全部作品";
   let searchQuery = "";
   let currentLbIndex = -1;
+
+  // 音訊播放狀態
+  const audioPlayer = new Audio();
+  let activeAudioBtn = null;
+  let activeAudioSrc = "";
+
+  // 自動播放狀態
+  let apRunning = false;
+  let apIndex = 0;
+  let apTimer = null;
 
   const gateOverlay = document.getElementById("gateOverlay");
   const gateForm = document.getElementById("gateForm");
@@ -28,28 +41,111 @@
   const chartBars = document.getElementById("chartBars");
   const tabList = document.getElementById("tabList");
   const searchInput = document.getElementById("searchInput");
+  const gallerySection = document.getElementById("gallerySection");
   const galleryGrid = document.getElementById("galleryGrid");
   const resultCount = document.getElementById("resultCount");
   const emptyState = document.getElementById("emptyState");
 
+  // 自動播放 DOM
+  const autoplayStage = document.getElementById("autoplayStage");
+  const apToggleBtn = document.getElementById("apToggleBtn");
+  const apPrevBtn = document.getElementById("apPrevBtn");
+  const apNextBtn = document.getElementById("apNextBtn");
+  const apModeSelect = document.getElementById("apModeSelect");
+  const apCounter = document.getElementById("apCounter");
+  const apImg = document.getElementById("apImg");
+  const apCategory = document.getElementById("apCategory");
+  const apStatus = document.getElementById("apStatus");
+  const apTitle = document.getElementById("apTitle");
+  const apAuthor = document.getElementById("apAuthor");
+  const apSummary = document.getElementById("apSummary");
+  const apOcr = document.getElementById("apOcr");
+  const apSummaryBlock = document.getElementById("apSummaryBlock");
+  const apOcrBlock = document.getElementById("apOcrBlock");
+
+  // 燈箱 DOM
   const lightbox = document.getElementById("lightbox");
   const lbImg = document.getElementById("lbImg");
   const lbCategory = document.getElementById("lbCategory");
   const lbIndex = document.getElementById("lbIndex");
   const lbTitle = document.getElementById("lbTitle");
   const lbAuthor = document.getElementById("lbAuthor");
+  const lbPlaySummary = document.getElementById("lbPlaySummary");
+  const lbPlayOcr = document.getElementById("lbPlayOcr");
   const lbSummary = document.getElementById("lbSummary");
   const lbOcr = document.getElementById("lbOcr");
   const lbClose = document.getElementById("lbClose");
   const lbPrev = document.getElementById("lbPrev");
   const lbNext = document.getElementById("lbNext");
 
+  // 字級與布景設定
+  function applyFont(font) {
+    document.documentElement.setAttribute("data-font", font);
+    localStorage.setItem(PREF_FONT_KEY, font);
+    document.querySelectorAll("#fontSelector .tool-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.font === font);
+    });
+  }
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem(PREF_THEME_KEY, theme);
+    document.querySelectorAll("#themeSelector .tool-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.theme === theme);
+    });
+  }
+
+  document.querySelectorAll("#fontSelector .tool-btn").forEach((btn) => {
+    btn.addEventListener("click", () => applyFont(btn.dataset.font));
+  });
+  document.querySelectorAll("#themeSelector .tool-btn").forEach((btn) => {
+    btn.addEventListener("click", () => applyTheme(btn.dataset.theme));
+  });
+  applyFont(localStorage.getItem(PREF_FONT_KEY) || "md");
+  applyTheme(localStorage.getItem(PREF_THEME_KEY) || "light");
+
+  // 音檔路徑 helper
+  function getAudioPath(bookId, kind) {
+    return `audio/${String(bookId).padStart(2, "0")}_${kind}.mp3`;
+  }
+
+  function stopAudio() {
+    audioPlayer.pause();
+    audioPlayer.currentTime = 0;
+    audioPlayer.onended = null;
+    if (activeAudioBtn) {
+      activeAudioBtn.classList.remove("playing");
+      if (activeAudioBtn.dataset.origLabel) {
+        activeAudioBtn.textContent = activeAudioBtn.dataset.origLabel;
+      }
+      activeAudioBtn = null;
+    }
+    activeAudioSrc = "";
+  }
+
+  function toggleAudio(src, btn) {
+    if (apRunning) stopAutoplay();
+    if (activeAudioSrc === src && !audioPlayer.paused) {
+      stopAudio();
+      return;
+    }
+    stopAudio();
+    activeAudioSrc = src;
+    activeAudioBtn = btn;
+    if (btn) {
+      if (!btn.dataset.origLabel) btn.dataset.origLabel = btn.textContent;
+      btn.classList.add("playing");
+      btn.textContent = btn.dataset.origLabel.includes("說明") ? "⏸ 暫停說明" : "⏸ 暫停原文";
+    }
+    audioPlayer.src = src;
+    audioPlayer.play().catch(() => {});
+    audioPlayer.onended = () => stopAudio();
+  }
+
   function b64ToBytes(b64) {
     const bin = atob(b64);
     const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) {
-      bytes[i] = bin.charCodeAt(i);
-    }
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     return bytes;
   }
 
@@ -75,20 +171,13 @@
         false,
         ["deriveKey"]
       );
-
       const aesKey = await window.crypto.subtle.deriveKey(
-        {
-          name: "PBKDF2",
-          salt: saltBytes,
-          iterations: vault.iter,
-          hash: "SHA-256"
-        },
+        { name: "PBKDF2", salt: saltBytes, iterations: vault.iter, hash: "SHA-256" },
         keyMaterial,
         { name: "AES-GCM", length: 256 },
         false,
         ["decrypt"]
       );
-
       const decryptedBuf = await window.crypto.subtle.decrypt(
         { name: "AES-GCM", iv: ivBytes },
         aesKey,
@@ -97,18 +186,13 @@
       decryptedBytes = new Uint8Array(decryptedBuf);
     } else if (window.VaultCryptoFallback) {
       decryptedBytes = window.VaultCryptoFallback.decrypt(
-        passkey,
-        saltBytes,
-        vault.iter,
-        ivBytes,
-        dataBytes
+        passkey, saltBytes, vault.iter, ivBytes, dataBytes
       );
     } else {
       throw new Error("目前瀏覽器環境不支援加密驗證");
     }
 
-    const jsonStr = new TextDecoder().decode(decryptedBytes);
-    return JSON.parse(jsonStr);
+    return JSON.parse(new TextDecoder().decode(decryptedBytes));
   }
 
   function unlockWithBooks(books) {
@@ -125,7 +209,6 @@
     gateError.textContent = "";
     const key = passkeyInput.value.trim();
     if (!key) return;
-
     try {
       const books = await decryptVault(key);
       sessionStorage.setItem(SESSION_KEY, JSON.stringify(books));
@@ -138,6 +221,8 @@
   });
 
   lockBtn.addEventListener("click", () => {
+    stopAutoplay();
+    stopAudio();
     sessionStorage.removeItem(SESSION_KEY);
     allBooks = [];
     galleryGrid.innerHTML = "";
@@ -153,9 +238,7 @@
   function getCategoryCounts() {
     const counts = {};
     for (const cat of Object.keys(CATEGORY_META)) counts[cat] = 0;
-    for (const b of allBooks) {
-      counts[b.category] = (counts[b.category] || 0) + 1;
-    }
+    for (const b of allBooks) counts[b.category] = (counts[b.category] || 0) + 1;
     return counts;
   }
 
@@ -163,7 +246,6 @@
     document.getElementById("kpiTotal").textContent = allBooks.length;
     const counts = getCategoryCounts();
     const total = allBooks.length || 1;
-
     stackedBar.innerHTML = "";
     chartBars.innerHTML = "";
 
@@ -201,13 +283,14 @@
     for (const [cat, meta] of Object.entries(CATEGORY_META)) {
       tabs.push({ name: cat, icon: meta.icon, count: counts[cat] || 0 });
     }
+    tabs.push({ name: "自動播放", icon: "▶️", count: allBooks.length, isAutoplay: true });
 
     tabList.innerHTML = "";
     tabs.forEach((t) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.role = "tab";
-      btn.className = `tab-btn ${activeCategory === t.name ? "active" : ""}`;
+      btn.className = `tab-btn ${t.isAutoplay ? "tab-autoplay" : ""} ${activeCategory === t.name ? "active" : ""}`;
       btn.setAttribute("aria-selected", activeCategory === t.name ? "true" : "false");
       btn.innerHTML = `<span>${t.icon} ${t.name}</span><span class="tab-count">${t.count}</span>`;
       btn.addEventListener("click", () => selectCategory(t.name));
@@ -216,14 +299,31 @@
   }
 
   function selectCategory(cat) {
+    if (activeCategory === "自動播放" && cat !== "自動播放") {
+      stopAutoplay();
+    }
     activeCategory = cat;
     renderTabs();
-    applyFilter();
+
+    if (cat === "自動播放") {
+      gallerySection.classList.add("hidden");
+      autoplayStage.classList.remove("hidden");
+      apIndex = 0;
+      renderAutoplaySlide();
+    } else {
+      autoplayStage.classList.add("hidden");
+      gallerySection.classList.remove("hidden");
+      applyFilter();
+    }
   }
 
   searchInput.addEventListener("input", (e) => {
     searchQuery = e.target.value.trim().toLowerCase();
-    applyFilter();
+    if (activeCategory === "自動播放") {
+      selectCategory("全部作品");
+    } else {
+      applyFilter();
+    }
   });
 
   function applyFilter() {
@@ -267,6 +367,10 @@
           </div>
           <h3 class="card-title">${b.title}</h3>
           ${b.author ? `<div class="author-tag">✍️ ${b.class_name || ""} ${b.author}</div>` : ""}
+          <div class="audio-btn-row">
+            <button type="button" class="audio-btn js-play-sum">🔊 播放說明</button>
+            <button type="button" class="audio-btn audio-btn-alt js-play-ocr">🗣️ 播放原文</button>
+          </div>
           <div>
             <div class="block-label">🎨 繪圖說明</div>
             <p class="card-summary">${b.summary}</p>
@@ -277,15 +381,145 @@
           </div>
         </div>
       `;
+
+      const btnSum = card.querySelector(".js-play-sum");
+      const btnOcr = card.querySelector(".js-play-ocr");
+      btnSum.addEventListener("click", (e) => {
+        e.stopPropagation();
+        toggleAudio(getAudioPath(b.id, "summary"), btnSum);
+      });
+      btnOcr.addEventListener("click", (e) => {
+        e.stopPropagation();
+        toggleAudio(getAudioPath(b.id, "ocr"), btnOcr);
+      });
+
       card.addEventListener("click", () => openLightbox(idx));
       galleryGrid.appendChild(card);
     });
   }
 
+  // 自動播放功能
+  function renderAutoplaySlide() {
+    if (!allBooks.length) return;
+    const b = allBooks[apIndex];
+    const meta = CATEGORY_META[b.category] || { color: "#777", icon: "📘" };
+    apImg.src = `images/${encodeURIComponent(b.file)}`;
+    apImg.alt = b.title;
+    apCategory.textContent = `${meta.icon} ${b.category}`;
+    apCategory.style.background = meta.color;
+    apTitle.textContent = b.title;
+    apAuthor.textContent = b.author ? `✍️ 繪本作者：${b.class_name || ""} ${b.author}` : "";
+    apSummary.textContent = b.summary;
+    apOcr.textContent = b.ocr || "";
+    apCounter.textContent = `${apIndex + 1} / ${allBooks.length}`;
+    apSummaryBlock.classList.remove("speaking");
+    apOcrBlock.classList.remove("speaking");
+  }
+
+  function playAutoplayStep() {
+    if (!apRunning || !allBooks.length) return;
+    const b = allBooks[apIndex];
+    const mode = apModeSelect.value;
+
+    const playOcrPhase = () => {
+      if (!apRunning) return;
+      apSummaryBlock.classList.remove("speaking");
+      apOcrBlock.classList.add("speaking");
+      apStatus.textContent = "🗣️ 正在朗讀：作品原文";
+      audioPlayer.src = getAudioPath(b.id, "ocr");
+      audioPlayer.play().catch(() => {});
+      audioPlayer.onended = () => {
+        apOcrBlock.classList.remove("speaking");
+        if (!apRunning) return;
+        apStatus.textContent = "⏳ 即將切換下一件作品...";
+        apTimer = setTimeout(() => {
+          apIndex = (apIndex + 1) % allBooks.length;
+          renderAutoplaySlide();
+          playAutoplayStep();
+        }, 1200);
+      };
+    };
+
+    const playSummaryPhase = () => {
+      if (!apRunning) return;
+      apOcrBlock.classList.remove("speaking");
+      apSummaryBlock.classList.add("speaking");
+      apStatus.textContent = "🔊 正在朗讀：繪圖說明";
+      audioPlayer.src = getAudioPath(b.id, "summary");
+      audioPlayer.play().catch(() => {});
+      audioPlayer.onended = () => {
+        apSummaryBlock.classList.remove("speaking");
+        if (!apRunning) return;
+        if (mode === "both") {
+          apTimer = setTimeout(playOcrPhase, 600);
+        } else {
+          apStatus.textContent = "⏳ 即將切換下一件作品...";
+          apTimer = setTimeout(() => {
+            apIndex = (apIndex + 1) % allBooks.length;
+            renderAutoplaySlide();
+            playAutoplayStep();
+          }, 1200);
+        }
+      };
+    };
+
+    if (mode === "ocr") {
+      playOcrPhase();
+    } else {
+      playSummaryPhase();
+    }
+  }
+
+  function startAutoplay() {
+    stopAudio();
+    apRunning = true;
+    apToggleBtn.textContent = "⏸ 暫停自動播放";
+    renderAutoplaySlide();
+    playAutoplayStep();
+  }
+
+  function stopAutoplay() {
+    apRunning = false;
+    if (apTimer) {
+      clearTimeout(apTimer);
+      apTimer = null;
+    }
+    stopAudio();
+    apToggleBtn.textContent = "▶️ 開始自動播放";
+    apStatus.textContent = "已暫停";
+    apSummaryBlock.classList.remove("speaking");
+    apOcrBlock.classList.remove("speaking");
+  }
+
+  apToggleBtn.addEventListener("click", () => {
+    if (apRunning) stopAutoplay();
+    else startAutoplay();
+  });
+
+  apPrevBtn.addEventListener("click", () => {
+    if (!allBooks.length) return;
+    const wasRunning = apRunning;
+    stopAutoplay();
+    apIndex = (apIndex - 1 + allBooks.length) % allBooks.length;
+    renderAutoplaySlide();
+    if (wasRunning) startAutoplay();
+  });
+
+  apNextBtn.addEventListener("click", () => {
+    if (!allBooks.length) return;
+    const wasRunning = apRunning;
+    stopAutoplay();
+    apIndex = (apIndex + 1) % allBooks.length;
+    renderAutoplaySlide();
+    if (wasRunning) startAutoplay();
+  });
+
+  // 燈箱功能
   function openLightbox(idx) {
     currentLbIndex = idx;
     const b = filteredBooks[idx];
     if (!b) return;
+    stopAudio();
     const meta = CATEGORY_META[b.category] || { color: "#777", icon: "📘" };
     lbImg.src = `images/${encodeURIComponent(b.file)}`;
     lbImg.alt = b.title;
@@ -297,10 +531,19 @@
     lbAuthor.classList.toggle("hidden", !b.author);
     lbSummary.textContent = b.summary;
     lbOcr.textContent = b.ocr || "";
+
+    lbPlaySummary.dataset.origLabel = "🔊 播放說明";
+    lbPlaySummary.textContent = "🔊 播放說明";
+    lbPlayOcr.dataset.origLabel = "🗣️ 播放原文";
+    lbPlayOcr.textContent = "🗣️ 播放原文";
+    lbPlaySummary.onclick = () => toggleAudio(getAudioPath(b.id, "summary"), lbPlaySummary);
+    lbPlayOcr.onclick = () => toggleAudio(getAudioPath(b.id, "ocr"), lbPlayOcr);
+
     lightbox.classList.remove("hidden");
   }
 
   function closeLightbox() {
+    stopAudio();
     lightbox.classList.add("hidden");
     lbImg.src = "";
   }
@@ -327,14 +570,11 @@
     if (e.key === "ArrowRight") lbNext.click();
   });
 
-  // 嘗試恢復同一瀏覽器分頁內的已驗證工作階段
   const cached = sessionStorage.getItem(SESSION_KEY);
   if (cached) {
     try {
       const books = JSON.parse(cached);
-      if (Array.isArray(books) && books.length > 0) {
-        unlockWithBooks(books);
-      }
+      if (Array.isArray(books) && books.length > 0) unlockWithBooks(books);
     } catch {
       sessionStorage.removeItem(SESSION_KEY);
     }

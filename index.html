@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-theme="light" data-font="md">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -15,7 +15,7 @@
     <div class="gate-card">
       <div class="gate-badge">🔒 內部資源門禁保護</div>
       <h1 class="gate-title">漳和國小閱讀繪本創作展</h1>
-      <p class="gate-subtitle">本線上藝廊受存取保護，請完成通行驗證後瀏覽完整繪本作品與導讀說明。</p>
+      <p class="gate-subtitle">本線上藝廊受存取保護，請完成通行驗證後瀏覽完整繪本作品、OCR 原文與語音導覽。</p>
       <form id="gateForm" class="gate-form" autocomplete="off">
         <label for="passkeyInput" class="sr-only">通行金鑰</label>
         <input
@@ -34,12 +34,35 @@
 
   <!-- 主內容（驗證解鎖後渲染） -->
   <div id="appShell" class="app-shell hidden">
+    <!-- 最上方字級與布景控制列 -->
+    <div class="top-toolbar" role="region" aria-label="顯示字級與布景設定">
+      <div class="toolbar-inner">
+        <div class="toolbar-group">
+          <span class="toolbar-label">字級：</span>
+          <div class="btn-group" id="fontSelector">
+            <button type="button" class="tool-btn active" data-font="md">中</button>
+            <button type="button" class="tool-btn" data-font="lg">大</button>
+            <button type="button" class="tool-btn" data-font="xl">特大</button>
+          </div>
+        </div>
+        <div class="toolbar-group">
+          <span class="toolbar-label">布景：</span>
+          <div class="btn-group" id="themeSelector">
+            <button type="button" class="tool-btn active" data-theme="light">淺</button>
+            <button type="button" class="tool-btn" data-theme="dark">深</button>
+            <button type="button" class="tool-btn" data-theme="blue">藍</button>
+            <button type="button" class="tool-btn" data-theme="green">綠</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <header class="hero">
       <div class="hero-inner">
-        <div class="hero-tag">📚 閱讀深耕 × 創意繪圖成果</div>
+        <div class="hero-tag">📚 閱讀深耕 × 創意繪圖 × 語音導覽</div>
         <h1 class="hero-title">漳和國小閱讀繪本創作展</h1>
         <p class="hero-desc">
-          精選 55 件 8K 手繪閱讀心得與故事創作，依作品內涵與教育主題分為六大展區，並附百字繪圖導讀說明。
+          精選 55 件 8K 手繪閱讀心得與故事創作，依主題分為六大展區，附百字繪圖說明、OCR 原文轉錄、雙語音導覽與自動輪播功能。
         </p>
         <div class="hero-actions">
           <button id="toggleChartBtn" class="btn-outline" type="button">📊 收合／展開主題統計圖表</button>
@@ -76,12 +99,55 @@
         <div id="tabList" class="tabs" role="tablist"></div>
         <div class="search-box">
           <span class="search-icon">🔍</span>
-          <input id="searchInput" type="search" placeholder="搜尋書名、分類或導讀關鍵字..." aria-label="搜尋繪本作品" />
+          <input id="searchInput" type="search" placeholder="搜尋書名、作者、分類或原文..." aria-label="搜尋繪本作品" />
+        </div>
+      </section>
+
+      <!-- 自動播放專屬導覽舞台（切換至「自動播放」分頁時顯示） -->
+      <section id="autoplayStage" class="autoplay-stage hidden" aria-label="自動播放導覽舞台">
+        <div class="ap-controls">
+          <div class="ap-left">
+            <button id="apToggleBtn" type="button" class="ap-btn-primary">▶️ 開始自動播放</button>
+            <button id="apPrevBtn" type="button" class="ap-btn">⏮ 上一張</button>
+            <button id="apNextBtn" type="button" class="ap-btn">⏭ 下一張</button>
+          </div>
+          <div class="ap-right">
+            <label class="ap-mode-label">
+              播報順序：
+              <select id="apModeSelect">
+                <option value="both">說明 ＋ 原文（連續播放）</option>
+                <option value="summary">僅播放說明</option>
+                <option value="ocr">僅播放原文</option>
+              </select>
+            </label>
+            <span id="apCounter" class="ap-counter">1 / 55</span>
+          </div>
+        </div>
+        <div class="ap-body">
+          <div class="ap-image-wrap">
+            <img id="apImg" src="" alt="" />
+          </div>
+          <div class="ap-info">
+            <div class="lb-badges">
+              <span id="apCategory" class="cat-badge"></span>
+              <span id="apStatus" class="ap-status">待機中</span>
+            </div>
+            <h2 id="apTitle" class="lb-title"></h2>
+            <div id="apAuthor" class="author-tag"></div>
+            <div id="apSummaryBlock" class="lb-block ap-block">
+              <h3 class="block-label">🎨 繪圖說明</h3>
+              <p id="apSummary" class="lb-summary"></p>
+            </div>
+            <div id="apOcrBlock" class="lb-block lb-ocr-block ap-block">
+              <h3 class="block-label">📝 原文（OCR 轉錄）</h3>
+              <p id="apOcr" class="lb-ocr"></p>
+            </div>
+          </div>
         </div>
       </section>
 
       <!-- 作品展示網格 -->
-      <section class="gallery-section">
+      <section id="gallerySection" class="gallery-section">
         <div class="gallery-meta">
           <span id="resultCount">顯示 55 件作品</span>
         </div>
@@ -93,7 +159,7 @@
     </main>
 
     <footer class="footer">
-      <p>漳和國小閱讀繪本創作展｜數位化 8K 校正與視覺導覽藝廊</p>
+      <p>漳和國小閱讀繪本創作展｜數位化 8K 校正、OCR 原文與語音導覽藝廊</p>
     </footer>
   </div>
 
@@ -112,6 +178,10 @@
         </div>
         <h2 id="lbTitle" class="lb-title"></h2>
         <div id="lbAuthor" class="author-tag"></div>
+        <div class="audio-btn-row">
+          <button id="lbPlaySummary" type="button" class="audio-btn">🔊 播放說明</button>
+          <button id="lbPlayOcr" type="button" class="audio-btn audio-btn-alt">🗣️ 播放原文</button>
+        </div>
         <div class="lb-block">
           <h3 class="block-label">🎨 繪圖說明</h3>
           <p id="lbSummary" class="lb-summary"></p>

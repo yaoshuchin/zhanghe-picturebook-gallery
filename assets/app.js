@@ -42,13 +42,13 @@
   const appShell = document.getElementById("appShell");
 
   const statsPanel = document.getElementById("statsPanel");
-  const toggleChartBtn = document.getElementById("toggleChartBtn");
   const lockBtn = document.getElementById("lockBtn");
   const stackedBar = document.getElementById("stackedBar");
   const chartBars = document.getElementById("chartBars");
   const tabList = document.getElementById("tabList");
   const searchInput = document.getElementById("searchInput");
   const gallerySection = document.getElementById("gallerySection");
+  const qrStage = document.getElementById("qrStage");
   const galleryGrid = document.getElementById("galleryGrid");
   const resultCount = document.getElementById("resultCount");
   const emptyState = document.getElementById("emptyState");
@@ -259,10 +259,6 @@
     passkeyInput.focus();
   });
 
-  toggleChartBtn.addEventListener("click", () => {
-    statsPanel.classList.toggle("hidden");
-  });
-
   function getCategoryCounts() {
     const counts = {};
     for (const cat of Object.keys(CATEGORY_META)) counts[cat] = 0;
@@ -313,6 +309,7 @@
     }
     tabs.push({ name: "自動播放", icon: "▶️", count: allBooks.length, isAutoplay: true });
     tabs.push({ name: "純圖輪播", icon: "🖼️", count: allBooks.length, isAutoplay: true });
+    tabs.push({ name: "QR", icon: "📱", count: 2, isAutoplay: true });
 
     tabList.innerHTML = "";
     tabs.forEach((t) => {
@@ -340,18 +337,26 @@
     if (cat === "自動播放") {
       gallerySection.classList.add("hidden");
       photoSlideStage.classList.add("hidden");
+      qrStage.classList.add("hidden");
       autoplayStage.classList.remove("hidden");
       apIndex = 0;
       renderAutoplaySlide();
     } else if (cat === "純圖輪播") {
       gallerySection.classList.add("hidden");
       autoplayStage.classList.add("hidden");
+      qrStage.classList.add("hidden");
       photoSlideStage.classList.remove("hidden");
       psIndex = 0;
       renderPhotoSlide();
+    } else if (cat === "QR") {
+      gallerySection.classList.add("hidden");
+      autoplayStage.classList.add("hidden");
+      photoSlideStage.classList.add("hidden");
+      qrStage.classList.remove("hidden");
     } else {
       autoplayStage.classList.add("hidden");
       photoSlideStage.classList.add("hidden");
+      qrStage.classList.add("hidden");
       gallerySection.classList.remove("hidden");
       applyFilter();
     }
@@ -359,7 +364,7 @@
 
   searchInput.addEventListener("input", (e) => {
     searchQuery = e.target.value.trim().toLowerCase();
-    if (activeCategory === "自動播放" || activeCategory === "純圖輪播") {
+    if (activeCategory === "自動播放" || activeCategory === "純圖輪播" || activeCategory === "QR") {
       selectCategory("全部作品");
     } else {
       applyFilter();
@@ -669,6 +674,21 @@
   apImg.addEventListener("click", () => openZoomViewer(apImg.src, apImg.alt));
   psImg.addEventListener("click", () => openZoomViewer(psImg.src, psImg.alt));
   lbImg.addEventListener("click", () => openZoomViewer(lbImg.src, lbImg.alt));
+  document.querySelectorAll(".qr-img").forEach((img) => {
+    img.addEventListener("click", () => openZoomViewer(img.src, img.alt));
+  });
+  document.querySelectorAll(".qr-copy-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const url = btn.dataset.url;
+      if (!url) return;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(url).then(() => {
+          btn.textContent = "✅ 已複製";
+          setTimeout(() => (btn.textContent = "📋 複製"), 1500);
+        }).catch(() => {});
+      }
+    });
+  });
   zoomImg.addEventListener("click", toggleZoomScale);
   zoomToggleScale.addEventListener("click", toggleZoomScale);
   zoomCloseBtn.addEventListener("click", closeZoomViewer);

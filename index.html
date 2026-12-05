@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>漳和國小閱讀繪本創作展｜線上數位藝廊</title>
+  <title>漳和國小-SEL閱讀繪本創作展｜線上數位藝廊</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet" />
@@ -14,7 +14,7 @@
   <div id="gateOverlay" class="gate-overlay" aria-modal="true" role="dialog">
     <div class="gate-card">
       <div class="gate-badge">🔒 內部資源門禁保護</div>
-      <h1 class="gate-title">漳和國小閱讀繪本創作展</h1>
+      <h1 class="gate-title">漳和國小-SEL閱讀繪本創作展</h1>
       <p class="gate-subtitle">本線上藝廊受存取保護，請完成通行驗證後瀏覽完整繪本作品、OCR 原文與語音導覽。</p>
       <form id="gateForm" class="gate-form" autocomplete="off">
         <label for="passkeyInput" class="sr-only">通行金鑰</label>
@@ -34,65 +34,48 @@
 
   <!-- 主內容（驗證解鎖後渲染） -->
   <div id="appShell" class="app-shell hidden">
-    <!-- 最上方字級與布景控制列 -->
-    <div class="top-toolbar" role="region" aria-label="顯示字級與布景設定">
+    <!-- 精簡頂部列（標題 + 字級 + 布景 + 鎖定） -->
+    <header class="top-toolbar" role="banner">
       <div class="toolbar-inner">
-        <div class="toolbar-group">
-          <span class="toolbar-label">字級：</span>
-          <div class="btn-group" id="fontSelector">
-            <button type="button" class="tool-btn active" data-font="md">中</button>
-            <button type="button" class="tool-btn" data-font="lg">大</button>
-            <button type="button" class="tool-btn" data-font="xl">特大</button>
-          </div>
+        <div class="brand-area">
+          <h1 class="brand-title">📚 漳和國小-SEL閱讀繪本創作展</h1>
         </div>
-        <div class="toolbar-group">
-          <span class="toolbar-label">布景：</span>
-          <div class="btn-group" id="themeSelector">
-            <button type="button" class="tool-btn active" data-theme="light">淺</button>
-            <button type="button" class="tool-btn" data-theme="dark">深</button>
-            <button type="button" class="tool-btn" data-theme="blue">藍</button>
-            <button type="button" class="tool-btn" data-theme="green">綠</button>
+        <div class="toolbar-controls">
+          <div class="toolbar-group">
+            <span class="toolbar-label">字級：</span>
+            <div class="btn-group" id="fontSelector">
+              <button type="button" class="tool-btn active" data-font="md">中</button>
+              <button type="button" class="tool-btn" data-font="lg">大</button>
+              <button type="button" class="tool-btn" data-font="xl">特大</button>
+            </div>
           </div>
-        </div>
-      </div>
-    </div>
-
-    <header class="hero">
-      <div class="hero-inner">
-        <div class="hero-tag">📚 閱讀深耕 × 創意繪圖 × 語音導覽</div>
-        <h1 class="hero-title">漳和國小閱讀繪本創作展</h1>
-        <p class="hero-desc">
-          精選 55 件 8K 手繪閱讀心得與故事創作，依主題分為六大展區，附百字繪圖說明、OCR 原文轉錄、雙語音導覽與自動輪播功能。
-        </p>
-        <div class="hero-actions">
-          <button id="toggleChartBtn" class="btn-outline" type="button">📊 收合／展開主題統計圖表</button>
-          <button id="lockBtn" class="btn-ghost" type="button" title="鎖定畫面並清除本次通行狀態">🔒 鎖定藝廊</button>
+          <div class="toolbar-group">
+            <span class="toolbar-label">布景：</span>
+            <div class="btn-group" id="themeSelector">
+              <button type="button" class="tool-btn active" data-theme="light">淺</button>
+              <button type="button" class="tool-btn" data-theme="dark">深</button>
+              <button type="button" class="tool-btn" data-theme="blue">藍</button>
+              <button type="button" class="tool-btn" data-theme="green">綠</button>
+            </div>
+          </div>
+          <button id="lockBtn" class="btn-ghost-sm" type="button" title="鎖定畫面並清除本次通行狀態">🔒 鎖定</button>
         </div>
       </div>
     </header>
 
     <main class="container">
-      <!-- 視覺化統計儀表板 -->
-      <section id="statsPanel" class="stats-panel" aria-label="繪本主題分類統計視覺化">
-        <div class="stats-header">
-          <div>
-            <h2>🎨 主題分類視覺化統計</h2>
-            <p class="stats-sub">點擊任一主題長條即可快速切換至該展區分頁</p>
-          </div>
-          <div class="kpi-row">
-            <div class="kpi-box">
-              <span class="kpi-num" id="kpiTotal">55</span>
-              <span class="kpi-label">總作品數</span>
-            </div>
-            <div class="kpi-box">
-              <span class="kpi-num">6</span>
-              <span class="kpi-label">主題分類</span>
-            </div>
-          </div>
+      <!-- 可摺疊視覺化統計儀表板（預設收合） -->
+      <details id="statsPanel" class="stats-panel" aria-label="主題分類視覺化統計">
+        <summary class="stats-summary-toggle">
+          <span class="stats-toggle-title">📊 主題分類視覺化統計（<span id="kpiTotal">55</span> 件作品｜6 大主題）</span>
+          <span class="stats-toggle-hint">點擊展開／收合 ▾</span>
+        </summary>
+        <div class="stats-body">
+          <p class="stats-sub">點擊任一主題長條即可快速切換至該展區分頁</p>
+          <div id="stackedBar" class="stacked-bar" aria-hidden="true"></div>
+          <div id="chartBars" class="chart-bars"></div>
         </div>
-        <div id="stackedBar" class="stacked-bar" aria-hidden="true"></div>
-        <div id="chartBars" class="chart-bars"></div>
-      </section>
+      </details>
 
       <!-- 分頁標籤與搜尋列 -->
       <section class="controls-bar" aria-label="分類分頁與搜尋">
@@ -171,6 +154,38 @@
         </div>
       </section>
 
+      <!-- QR 碼與縮網址分頁 -->
+      <section id="qrStage" class="qr-stage hidden" aria-label="網站縮網址與 QR Code 分享">
+        <div class="qr-grid">
+          <div class="qr-card">
+            <span class="qr-badge">🔗 主要縮網址</span>
+            <h2 class="qr-card-title">漳和國小-SEL閱讀繪本創作展</h2>
+            <div class="qr-img-wrap" title="點擊可放大 QR Code">
+              <img src="assets/qr_primary.png" alt="主要縮網址 QR Code" class="qr-img zoomable-img" />
+            </div>
+            <div class="qr-url-box">
+              <a href="https://is.gd/ZeHFwL" target="_blank" rel="noopener" class="qr-link">https://is.gd/ZeHFwL</a>
+              <button type="button" class="qr-copy-btn" data-url="https://is.gd/ZeHFwL">📋 複製</button>
+            </div>
+          </div>
+          <div class="qr-card">
+            <span class="qr-badge qr-badge-alt">🛟 備援縮網址</span>
+            <h2 class="qr-card-title">備援連結（TinyURL）</h2>
+            <div class="qr-img-wrap" title="點擊可放大 QR Code">
+              <img src="assets/qr_backup.png" alt="備援縮網址 QR Code" class="qr-img zoomable-img" />
+            </div>
+            <div class="qr-url-box">
+              <a href="https://tinyurl.com/23s86utj" target="_blank" rel="noopener" class="qr-link">https://tinyurl.com/23s86utj</a>
+              <button type="button" class="qr-copy-btn" data-url="https://tinyurl.com/23s86utj">📋 複製</button>
+            </div>
+          </div>
+        </div>
+        <div class="qr-orig-box">
+          <span>🌐 原始完整網址：</span>
+          <a href="https://yaoshuchin.github.io/zhanghe-picturebook-gallery/" target="_blank" rel="noopener">https://yaoshuchin.github.io/zhanghe-picturebook-gallery/</a>
+        </div>
+      </section>
+
       <!-- 作品展示網格 -->
       <section id="gallerySection" class="gallery-section">
         <div class="gallery-meta">
@@ -184,7 +199,7 @@
     </main>
 
     <footer class="footer">
-      <p>漳和國小閱讀繪本創作展｜數位化 8K 校正、OCR 原文與語音導覽藝廊</p>
+      <p>漳和國小-SEL閱讀繪本創作展｜數位化 8K 校正、OCR 原文與語音導覽藝廊</p>
     </footer>
   </div>
 

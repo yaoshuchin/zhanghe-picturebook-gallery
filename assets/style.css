@@ -771,12 +771,14 @@ body {
 }
 
 .ap-image-wrap {
+  position: relative;
   background: #181a1f;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 18px;
   min-height: 420px;
+  cursor: zoom-in;
 }
 
 .ap-image-wrap img {
@@ -786,6 +788,18 @@ body {
   border-radius: 8px;
 }
 
+.zoom-hint {
+  position: absolute;
+  right: 16px;
+  bottom: 14px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.58);
+  color: #fff;
+  font-size: 0.76rem;
+  pointer-events: none;
+}
+
 .ap-info {
   padding: 24px;
   display: flex;
@@ -793,6 +807,180 @@ body {
   gap: 12px;
   max-height: 76vh;
   overflow-y: auto;
+}
+
+/* 可往下拉選移動的字幕區 */
+.scrollable-caption {
+  max-height: 185px;
+  overflow-y: auto;
+  padding-right: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent) var(--surface-alt);
+}
+
+.scrollable-caption::-webkit-scrollbar,
+.ap-info::-webkit-scrollbar,
+.lb-info::-webkit-scrollbar {
+  width: 8px;
+}
+
+.scrollable-caption::-webkit-scrollbar-track,
+.ap-info::-webkit-scrollbar-track,
+.lb-info::-webkit-scrollbar-track {
+  background: var(--surface-alt);
+  border-radius: 999px;
+}
+
+.scrollable-caption::-webkit-scrollbar-thumb,
+.ap-info::-webkit-scrollbar-thumb,
+.lb-info::-webkit-scrollbar-thumb {
+  background: var(--accent);
+  border-radius: 999px;
+}
+
+/* 全螢幕自動播放與純圖輪播樣式 */
+.autoplay-stage:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  border-radius: 0;
+  border: none;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+}
+
+.autoplay-stage:fullscreen .ap-body {
+  flex: 1;
+  min-height: 0;
+}
+
+.autoplay-stage:fullscreen .ap-image-wrap {
+  height: 100%;
+  max-height: none;
+}
+
+.autoplay-stage:fullscreen .ap-image-wrap img {
+  max-height: calc(100vh - 96px);
+}
+
+.autoplay-stage:fullscreen .ap-info {
+  max-height: calc(100vh - 70px);
+}
+
+.autoplay-stage:fullscreen .ps-image-wrap {
+  flex: 1;
+  max-height: none;
+}
+
+.autoplay-stage:fullscreen .ps-image-wrap img {
+  max-height: calc(100vh - 96px);
+}
+
+/* 純圖自動播放舞台 */
+.ps-progress-track {
+  height: 5px;
+  background: var(--surface-alt);
+  width: 100%;
+}
+
+.ps-progress-bar {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  transition: width 0.2s linear;
+}
+
+.ps-image-wrap {
+  position: relative;
+  background: #14161a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  min-height: 520px;
+  cursor: zoom-in;
+}
+
+.ps-image-wrap img {
+  max-width: 100%;
+  max-height: 76vh;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+/* 單獨照片放大檢視器 */
+.zoom-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background: rgba(12, 13, 16, 0.94);
+  display: flex;
+  flex-direction: column;
+}
+
+.zoom-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  background: rgba(24, 26, 31, 0.9);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+
+.zoom-caption {
+  font-weight: 700;
+  font-size: 0.98rem;
+}
+
+.zoom-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.zoom-btn {
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.zoom-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.zoom-stage {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.zoom-stage img {
+  max-width: 96vw;
+  max-height: 86vh;
+  object-fit: contain;
+  transition: transform 0.2s ease;
+  transform-origin: center center;
+}
+
+.zoom-stage.zoomed {
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+
+.zoom-stage.zoomed img {
+  max-width: none;
+  max-height: none;
+  width: 155%;
+  height: auto;
+  cursor: zoom-out;
 }
 
 .ap-status {
@@ -860,12 +1048,14 @@ body {
 }
 
 .lb-image-wrap {
+  position: relative;
   background: #1a1a1c;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 16px;
   max-height: 90vh;
+  cursor: zoom-in;
 }
 
 .lb-image-wrap img {

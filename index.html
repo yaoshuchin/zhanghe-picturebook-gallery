@@ -110,6 +110,7 @@
             <button id="apToggleBtn" type="button" class="ap-btn-primary">▶️ 開始自動播放</button>
             <button id="apPrevBtn" type="button" class="ap-btn">⏮ 上一張</button>
             <button id="apNextBtn" type="button" class="ap-btn">⏭ 下一張</button>
+            <button id="apFullscreenBtn" type="button" class="ap-btn">⛶ 全螢幕</button>
           </div>
           <div class="ap-right">
             <label class="ap-mode-label">
@@ -124,8 +125,9 @@
           </div>
         </div>
         <div class="ap-body">
-          <div class="ap-image-wrap">
-            <img id="apImg" src="" alt="" />
+          <div class="ap-image-wrap" title="點擊可單獨放大照片">
+            <img id="apImg" class="zoomable-img" src="" alt="" />
+            <span class="zoom-hint">🔍 點擊照片放大</span>
           </div>
           <div class="ap-info">
             <div class="lb-badges">
@@ -135,14 +137,37 @@
             <h2 id="apTitle" class="lb-title"></h2>
             <div id="apAuthor" class="author-tag"></div>
             <div id="apSummaryBlock" class="lb-block ap-block">
-              <h3 class="block-label">🎨 繪圖說明</h3>
-              <p id="apSummary" class="lb-summary"></p>
+              <h3 class="block-label">🎨 繪圖說明（可往下拉動）</h3>
+              <p id="apSummary" class="lb-summary scrollable-caption"></p>
             </div>
             <div id="apOcrBlock" class="lb-block lb-ocr-block ap-block">
-              <h3 class="block-label">📝 原文（OCR 轉錄）</h3>
-              <p id="apOcr" class="lb-ocr"></p>
+              <h3 class="block-label">📝 原文（OCR 轉錄，可往下拉動）</h3>
+              <p id="apOcr" class="lb-ocr scrollable-caption"></p>
             </div>
           </div>
+        </div>
+      </section>
+
+      <!-- 純圖自動播放分頁（每 10 秒切換、無聲音） -->
+      <section id="photoSlideStage" class="autoplay-stage hidden" aria-label="純圖自動播放舞台">
+        <div class="ap-controls">
+          <div class="ap-left">
+            <button id="psToggleBtn" type="button" class="ap-btn-primary">▶️ 開始純圖輪播</button>
+            <button id="psPrevBtn" type="button" class="ap-btn">⏮ 上一張</button>
+            <button id="psNextBtn" type="button" class="ap-btn">⏭ 下一張</button>
+            <button id="psFullscreenBtn" type="button" class="ap-btn">⛶ 全螢幕</button>
+          </div>
+          <div class="ap-right">
+            <span id="psTimerText" class="ap-status">每 10 秒自動切換（靜音）</span>
+            <span id="psCounter" class="ap-counter">1 / 55</span>
+          </div>
+        </div>
+        <div class="ps-progress-track">
+          <div id="psProgressBar" class="ps-progress-bar"></div>
+        </div>
+        <div class="ps-image-wrap" title="點擊可單獨放大照片">
+          <img id="psImg" class="zoomable-img" src="" alt="" />
+          <span class="zoom-hint">🔍 點擊照片放大</span>
         </div>
       </section>
 
@@ -168,8 +193,9 @@
     <button id="lbClose" class="lb-close" type="button" aria-label="關閉檢視">✕</button>
     <button id="lbPrev" class="lb-nav lb-prev" type="button" aria-label="上一件作品">‹</button>
     <div class="lb-content">
-      <div class="lb-image-wrap">
-        <img id="lbImg" src="" alt="" />
+      <div class="lb-image-wrap" title="點擊可單獨放大照片">
+        <img id="lbImg" class="zoomable-img" src="" alt="" />
+        <span class="zoom-hint">🔍 點擊照片放大</span>
       </div>
       <div class="lb-info">
         <div class="lb-badges">
@@ -184,15 +210,29 @@
         </div>
         <div class="lb-block">
           <h3 class="block-label">🎨 繪圖說明</h3>
-          <p id="lbSummary" class="lb-summary"></p>
+          <p id="lbSummary" class="lb-summary scrollable-caption"></p>
         </div>
         <div class="lb-block lb-ocr-block">
-          <h3 class="block-label">📝 原文（OCR 轉錄）</h3>
-          <p id="lbOcr" class="lb-ocr"></p>
+          <h3 class="block-label">📝 原文（OCR 轉錄，可往下拉動）</h3>
+          <p id="lbOcr" class="lb-ocr scrollable-caption"></p>
         </div>
       </div>
     </div>
     <button id="lbNext" class="lb-nav lb-next" type="button" aria-label="下一件作品">›</button>
+  </div>
+
+  <!-- 單獨放大照片檢視器 -->
+  <div id="zoomModal" class="zoom-modal hidden" role="dialog" aria-modal="true" aria-label="單獨放大照片檢視">
+    <div class="zoom-toolbar">
+      <span id="zoomCaption" class="zoom-caption"></span>
+      <div class="zoom-actions">
+        <button id="zoomToggleScale" type="button" class="zoom-btn">🔍 放大 1.6x</button>
+        <button id="zoomCloseBtn" type="button" class="zoom-btn">✕ 關閉</button>
+      </div>
+    </div>
+    <div id="zoomStage" class="zoom-stage">
+      <img id="zoomImg" src="" alt="" />
+    </div>
   </div>
 
   <script src="assets/vault.js"></script>

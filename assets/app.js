@@ -23,10 +23,17 @@
   let activeAudioBtn = null;
   let activeAudioSrc = "";
 
-  // 自動播放狀態
+  // 自動播放狀態（語音導覽）
   let apRunning = false;
   let apIndex = 0;
   let apTimer = null;
+
+  // 純圖輪播狀態（每 10 秒、無聲）
+  let psRunning = false;
+  let psIndex = 0;
+  let psInterval = null;
+  let psElapsedMs = 0;
+  const PS_DURATION_MS = 10000;
 
   const gateOverlay = document.getElementById("gateOverlay");
   const gateForm = document.getElementById("gateForm");
@@ -51,6 +58,7 @@
   const apToggleBtn = document.getElementById("apToggleBtn");
   const apPrevBtn = document.getElementById("apPrevBtn");
   const apNextBtn = document.getElementById("apNextBtn");
+  const apFullscreenBtn = document.getElementById("apFullscreenBtn");
   const apModeSelect = document.getElementById("apModeSelect");
   const apCounter = document.getElementById("apCounter");
   const apImg = document.getElementById("apImg");
@@ -62,6 +70,25 @@
   const apOcr = document.getElementById("apOcr");
   const apSummaryBlock = document.getElementById("apSummaryBlock");
   const apOcrBlock = document.getElementById("apOcrBlock");
+
+  // 純圖輪播 DOM
+  const photoSlideStage = document.getElementById("photoSlideStage");
+  const psToggleBtn = document.getElementById("psToggleBtn");
+  const psPrevBtn = document.getElementById("psPrevBtn");
+  const psNextBtn = document.getElementById("psNextBtn");
+  const psFullscreenBtn = document.getElementById("psFullscreenBtn");
+  const psTimerText = document.getElementById("psTimerText");
+  const psCounter = document.getElementById("psCounter");
+  const psProgressBar = document.getElementById("psProgressBar");
+  const psImg = document.getElementById("psImg");
+
+  // 單獨放大照片 DOM
+  const zoomModal = document.getElementById("zoomModal");
+  const zoomCaption = document.getElementById("zoomCaption");
+  const zoomToggleScale = document.getElementById("zoomToggleScale");
+  const zoomCloseBtn = document.getElementById("zoomCloseBtn");
+  const zoomStage = document.getElementById("zoomStage");
+  const zoomImg = document.getElementById("zoomImg");
 
   // 燈箱 DOM
   const lightbox = document.getElementById("lightbox");
@@ -222,6 +249,7 @@
 
   lockBtn.addEventListener("click", () => {
     stopAutoplay();
+    stopPhotoSlide();
     stopAudio();
     sessionStorage.removeItem(SESSION_KEY);
     allBooks = [];
@@ -284,6 +312,7 @@
       tabs.push({ name: cat, icon: meta.icon, count: counts[cat] || 0 });
     }
     tabs.push({ name: "自動播放", icon: "▶️", count: allBooks.length, isAutoplay: true });
+    tabs.push({ name: "純圖輪播", icon: "🖼️", count: allBooks.length, isAutoplay: true });
 
     tabList.innerHTML = "";
     tabs.forEach((t) => {
@@ -302,16 +331,27 @@
     if (activeCategory === "自動播放" && cat !== "自動播放") {
       stopAutoplay();
     }
+    if (activeCategory === "純圖輪播" && cat !== "純圖輪播") {
+      stopPhotoSlide();
+    }
     activeCategory = cat;
     renderTabs();
 
     if (cat === "自動播放") {
       gallerySection.classList.add("hidden");
+      photoSlideStage.classList.add("hidden");
       autoplayStage.classList.remove("hidden");
       apIndex = 0;
       renderAutoplaySlide();
+    } else if (cat === "純圖輪播") {
+      gallerySection.classList.add("hidden");
+      autoplayStage.classList.add("hidden");
+      photoSlideStage.classList.remove("hidden");
+      psIndex = 0;
+      renderPhotoSlide();
     } else {
       autoplayStage.classList.add("hidden");
+      photoSlideStage.classList.add("hidden");
       gallerySection.classList.remove("hidden");
       applyFilter();
     }
@@ -319,7 +359,7 @@
 
   searchInput.addEventListener("input", (e) => {
     searchQuery = e.target.value.trim().toLowerCase();
-    if (activeCategory === "自動播放") {
+    if (activeCategory === "自動播放" || activeCategory === "純圖輪播") {
       selectCategory("全部作品");
     } else {
       applyFilter();
@@ -514,6 +554,128 @@
     if (wasRunning) startAutoplay();
   });
 
+  // 全螢幕切換（自動播放 & 純圖輪播共用）
+  function toggleStageFullscreen(el) {
+    if (!document.fullscreenElement) {
+      el.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+
+  apFullscreenBtn.addEventListener("click", () => toggleStageFullscreen(autoplayStage));
+  psFullscreenBtn.addEventListener("click", () => toggleStageFullscreen(photoSlideStage));
+
+  document.addEventListener("fullscreenchange", () => {
+    const inFs = Boolean(document.fullscreenElement);
+    apFullscreenBtn.textContent = document.fullscreenElement === autoplayStage ? "✕ 退出全螢幕" : "⛶ 全螢幕";
+    psFullscreenBtn.textContent = document.fullscreenElement === photoSlideStage ? "✕ 退出全螢幕" : "⛶ 全螢幕";
+    if (!inFs && zoomModal.parentElement !== document.body) {
+      document.body.appendChild(zoomModal);
+    }
+  });
+
+  // 純圖自動播放功能（每 10 秒、完全無聲）
+  function renderPhotoSlide() {
+    if (!allBooks.length) return;
+    const b = allBooks[psIndex];
+    psImg.src = `images/${encodeURIComponent(b.file)}`;
+    psImg.alt = b.title;
+    psCounter.textContent = `${psIndex + 1} / ${allBooks.length}`;
+    psProgressBar.style.width = "0%";
+  }
+
+  function startPhotoSlide() {
+    stopAutoplay();
+    stopAudio();
+    psRunning = true;
+    psToggleBtn.textContent = "⏸ 暫停純圖輪播";
+    psElapsedMs = 0;
+    renderPhotoSlide();
+    psInterval = setInterval(() => {
+      psElapsedMs += 200;
+      const pct = Math.min(100, (psElapsedMs / PS_DURATION_MS) * 100);
+      psProgressBar.style.width = `${pct}%`;
+      const remainSec = Math.max(1, Math.ceil((PS_DURATION_MS - psElapsedMs) / 1000));
+      psTimerText.textContent = `每 10 秒自動切換（靜音）｜剩餘 ${remainSec} 秒`;
+      if (psElapsedMs >= PS_DURATION_MS) {
+        psElapsedMs = 0;
+        psIndex = (psIndex + 1) % allBooks.length;
+        renderPhotoSlide();
+      }
+    }, 200);
+  }
+
+  function stopPhotoSlide() {
+    psRunning = false;
+    if (psInterval) {
+      clearInterval(psInterval);
+      psInterval = null;
+    }
+    psToggleBtn.textContent = "▶️ 開始純圖輪播";
+    psTimerText.textContent = "每 10 秒自動切換（靜音）";
+    psProgressBar.style.width = "0%";
+  }
+
+  psToggleBtn.addEventListener("click", () => {
+    if (psRunning) stopPhotoSlide();
+    else startPhotoSlide();
+  });
+
+  psPrevBtn.addEventListener("click", () => {
+    if (!allBooks.length) return;
+    const wasRunning = psRunning;
+    stopPhotoSlide();
+    psIndex = (psIndex - 1 + allBooks.length) % allBooks.length;
+    renderPhotoSlide();
+    if (wasRunning) startPhotoSlide();
+  });
+
+  psNextBtn.addEventListener("click", () => {
+    if (!allBooks.length) return;
+    const wasRunning = psRunning;
+    stopPhotoSlide();
+    psIndex = (psIndex + 1) % allBooks.length;
+    renderPhotoSlide();
+    if (wasRunning) startPhotoSlide();
+  });
+
+  // 單獨點擊照片放大檢視器
+  function openZoomViewer(src, caption) {
+    if (!src) return;
+    const host = document.fullscreenElement || document.body;
+    if (zoomModal.parentElement !== host) {
+      host.appendChild(zoomModal);
+    }
+    zoomImg.src = src;
+    zoomImg.alt = caption || "";
+    zoomCaption.textContent = caption || "";
+    zoomStage.classList.remove("zoomed");
+    zoomToggleScale.textContent = "🔍 放大 1.6x";
+    zoomModal.classList.remove("hidden");
+  }
+
+  function closeZoomViewer() {
+    zoomModal.classList.add("hidden");
+    zoomImg.src = "";
+    zoomStage.classList.remove("zoomed");
+  }
+
+  function toggleZoomScale() {
+    const zoomed = zoomStage.classList.toggle("zoomed");
+    zoomToggleScale.textContent = zoomed ? "🔎 還原大小" : "🔍 放大 1.6x";
+  }
+
+  apImg.addEventListener("click", () => openZoomViewer(apImg.src, apImg.alt));
+  psImg.addEventListener("click", () => openZoomViewer(psImg.src, psImg.alt));
+  lbImg.addEventListener("click", () => openZoomViewer(lbImg.src, lbImg.alt));
+  zoomImg.addEventListener("click", toggleZoomScale);
+  zoomToggleScale.addEventListener("click", toggleZoomScale);
+  zoomCloseBtn.addEventListener("click", closeZoomViewer);
+  zoomModal.addEventListener("click", (e) => {
+    if (e.target === zoomStage) closeZoomViewer();
+  });
+
   // 燈箱功能
   function openLightbox(idx) {
     currentLbIndex = idx;
@@ -564,6 +726,10 @@
   });
 
   document.addEventListener("keydown", (e) => {
+    if (!zoomModal.classList.contains("hidden")) {
+      if (e.key === "Escape") closeZoomViewer();
+      return;
+    }
     if (lightbox.classList.contains("hidden")) return;
     if (e.key === "Escape") closeLightbox();
     if (e.key === "ArrowLeft") lbPrev.click();

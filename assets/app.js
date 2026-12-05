@@ -8,7 +8,7 @@
     "歷史人文與百科": { color: "#5c6f84", icon: "📖" }
   };
 
-  const SESSION_KEY = "zh_gallery_unlocked_data_v1";
+  const SESSION_KEY = "zh_gallery_unlocked_data_v2";
   let allBooks = [];
   let filteredBooks = [];
   let activeCategory = "全部作品";
@@ -37,6 +37,7 @@
   const lbCategory = document.getElementById("lbCategory");
   const lbIndex = document.getElementById("lbIndex");
   const lbTitle = document.getElementById("lbTitle");
+  const lbAuthor = document.getElementById("lbAuthor");
   const lbSummary = document.getElementById("lbSummary");
   const lbOcr = document.getElementById("lbOcr");
   const lbClose = document.getElementById("lbClose");
@@ -232,6 +233,8 @@
         !searchQuery ||
         b.title.toLowerCase().includes(searchQuery) ||
         b.category.toLowerCase().includes(searchQuery) ||
+        (b.author && b.author.toLowerCase().includes(searchQuery)) ||
+        (b.class_name && b.class_name.toLowerCase().includes(searchQuery)) ||
         b.summary.toLowerCase().includes(searchQuery) ||
         (b.ocr && b.ocr.toLowerCase().includes(searchQuery));
       return matchCat && matchSearch;
@@ -263,6 +266,7 @@
             <span class="index-badge">#${String(b.id).padStart(2, "0")}</span>
           </div>
           <h3 class="card-title">${b.title}</h3>
+          ${b.author ? `<div class="author-tag">✍️ ${b.class_name || ""} ${b.author}</div>` : ""}
           <div>
             <div class="block-label">🎨 繪圖說明</div>
             <p class="card-summary">${b.summary}</p>
@@ -289,6 +293,8 @@
     lbCategory.style.background = meta.color;
     lbIndex.textContent = `#${String(b.id).padStart(2, "0")}（${idx + 1} / ${filteredBooks.length}）`;
     lbTitle.textContent = b.title;
+    lbAuthor.textContent = b.author ? `✍️ 繪本作者：${b.class_name || ""} ${b.author}` : "";
+    lbAuthor.classList.toggle("hidden", !b.author);
     lbSummary.textContent = b.summary;
     lbOcr.textContent = b.ocr || "";
     lightbox.classList.remove("hidden");

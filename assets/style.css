@@ -500,6 +500,19 @@ body {
   color: var(--ink);
 }
 
+.author-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  padding: 2px 10px;
+  border-radius: 8px;
+  background: #f3eadb;
+  color: #6b4c2f;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
 .block-label {
   margin: 0 0 4px;
   font-size: 0.78rem;
